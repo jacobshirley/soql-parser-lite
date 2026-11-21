@@ -42,18 +42,29 @@ export class SoqlQuery extends SoqlBase {
 
     static fromString(string: string): SoqlQuery {
         const stringBuffer = new SoqlStringBuffer(string)
-        const query = SoqlQuery.fromBuffer(stringBuffer)
+        try {
+            const query = SoqlQuery.fromBuffer(stringBuffer)
 
-        // The whole input must be consumed: anything left over is syntax this
-        // parser did not understand and would otherwise be silently dropped.
-        stringBuffer.skipWhitespace()
-        if (stringBuffer.peek() !== null) {
-            throw new SoqlParserError(
-                `Unexpected input after end of query: ${stringBuffer.readRemaining().trim()}`,
-            )
+            // The whole input must be consumed: anything left over is syntax this
+            // parser did not understand and would otherwise be silently dropped.
+            stringBuffer.skipWhitespace()
+            if (stringBuffer.peek() !== null) {
+                const offset = stringBuffer.offset
+                throw new SoqlParserError(
+                    `Unexpected input after end of query: ${stringBuffer.readRemaining().trim()}`,
+                    { offset },
+                )
+            }
+
+            return query
+        } catch (e) {
+            if (e instanceof SoqlParserError && e.offset === undefined) {
+                // Report where parsing stopped
+                e.offset = stringBuffer.offset
+                e.message += ` (at offset ${e.offset})`
+            }
+            throw e
         }
-
-        return query
     }
 
     static fromBuffer(buffer: SoqlStringBuffer): SoqlQuery {
