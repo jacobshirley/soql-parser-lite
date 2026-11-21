@@ -44,5 +44,15 @@ export { SoqlOrderByClause } from './SoqlOrderByClause.js'
 export { SoqlLimitClause } from './SoqlLimitClause.js'
 export { SoqlOffsetClause } from './SoqlOffsetClause.js'
 
+export {
+    SoqlWithClause,
+    SoqlDataCategoryFilter,
+    DATA_CATEGORY_SELECTORS,
+} from './SoqlWithClause.js'
+export type {
+    SoqlWithKind,
+    SoqlDataCategorySelector,
+} from './SoqlWithClause.js'
+
 // Query
 export { SoqlQuery } from './SoqlQuery.js'
