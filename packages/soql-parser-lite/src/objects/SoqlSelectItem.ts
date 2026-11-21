@@ -4,15 +4,27 @@ import { SoqlStringBuffer } from './core/SoqlStringBuffer.js'
 import { SoqlField } from './SoqlField.js'
 import { SoqlAggregateField } from './SoqlAggregateField.js'
 import { SoqlFunctionCall } from './SoqlFunctionCall.js'
+
+import { SoqlTypeofItem } from './SoqlTypeofItem.js'
 import { SoqlSubquery } from './SoqlSubquery.js'
 import { RESERVED_ALIAS_KEYWORDS } from '../types.js'
 
 export class SoqlSelectItem extends SoqlBase {
-    item: SoqlField | SoqlAggregateField | SoqlFunctionCall | SoqlSubquery
+    item:
+        | SoqlField
+        | SoqlAggregateField
+        | SoqlFunctionCall
+        | SoqlSubquery
+        | SoqlTypeofItem
     alias?: string
 
     constructor(options: {
-        item: SoqlField | SoqlAggregateField | SoqlFunctionCall | SoqlSubquery
+        item:
+            | SoqlField
+            | SoqlAggregateField
+            | SoqlFunctionCall
+            | SoqlSubquery
+            | SoqlTypeofItem
         alias?: string
     }) {
         super()
@@ -35,6 +47,12 @@ export class SoqlSelectItem extends SoqlBase {
 
             buffer.skipWhitespace()
             return new SoqlSelectItem({ item: subquery })
+        }
+
+        if (buffer.peekString().toUpperCase() === 'TYPEOF') {
+            const typeofItem = SoqlTypeofItem.fromBuffer(buffer)
+            buffer.skipWhitespace()
+            return new SoqlSelectItem({ item: typeofItem })
         }
 
         let item: SoqlField | SoqlAggregateField | SoqlFunctionCall

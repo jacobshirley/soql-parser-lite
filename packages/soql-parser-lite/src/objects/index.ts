@@ -23,6 +23,7 @@ export type { SoqlFunctionArg } from './SoqlFunctionCall.js'
 
 // Select
 export { SoqlSubquery } from './SoqlSubquery.js'
+export { SoqlTypeofItem, SoqlTypeofWhen } from './SoqlTypeofItem.js'
 export { SoqlSelectItem } from './SoqlSelectItem.js'
 export { SoqlSelectClause } from './SoqlSelectClause.js'
 
