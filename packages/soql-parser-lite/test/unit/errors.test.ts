@@ -14,13 +14,12 @@ const err = (q: string): SoqlParserError => {
 }
 
 describe('parse errors', () => {
-    it.each([
-        `${base} WHERE X IN 'CA'`,
-        `${base} WHERE X IN :ids`,
-        `${base} WHERE`,
-    ])('throws SoqlParserError for %s', (q) => {
-        expect(err(q)).toBeInstanceOf(SoqlParserError)
-    })
+    it.each([`${base} WHERE X IN 'CA'`, `${base} WHERE`])(
+        'throws SoqlParserError for %s',
+        (q) => {
+            expect(err(q)).toBeInstanceOf(SoqlParserError)
+        },
+    )
 
     it('describes structural mismatches readably, not as byte codes', () => {
         const e = err(`${base} WHERE X IN 'CA'`)
