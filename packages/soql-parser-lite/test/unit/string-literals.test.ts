@@ -33,8 +33,8 @@ describe('string literals', () => {
         expect(q.limit).toBe(5)
     })
 
-    it('keeps a backslash-escaped quote inside the string', () => {
-        expect(where("Name = 'Bob\\'s Bar'").right.value).toBe("Bob\\'s Bar")
+    it('decodes a backslash-escaped quote inside the string', () => {
+        expect(where("Name = 'Bob\\'s Bar'").right.value).toBe("Bob's Bar")
     })
 
     it('rejects an unterminated string', () => {
