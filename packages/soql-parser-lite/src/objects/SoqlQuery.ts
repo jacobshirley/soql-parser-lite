@@ -1,6 +1,7 @@
 import { BYTE_MAP } from '../byte-map.js'
 import { SoqlParserError } from '../errors.js'
 import { parseNonNegativeInteger } from '../utils.js'
+import { SoqlBindVariable } from './SoqlValueExpr.js'
 import { SoqlBase } from './core/SoqlBase.js'
 import { SoqlStringBuffer } from './core/SoqlStringBuffer.js'
 import { SoqlSelectClause } from './SoqlSelectClause.js'
@@ -18,8 +19,10 @@ export class SoqlQuery extends SoqlBase {
     groupBy?: SoqlGroupByClause
     having?: SoqlHavingClause
     orderBy?: SoqlOrderByClause
-    limit?: number
-    offset?: number
+    /** A non-negative integer, or a bind variable (`LIMIT :n`) */
+    limit?: number | SoqlBindVariable
+    /** A non-negative integer, or a bind variable (`OFFSET :n`) */
+    offset?: number | SoqlBindVariable
     /** `USING SCOPE <scope>` (e.g. `Mine`), as written in the query */
     usingScope?: string
     /** `WITH SECURITY_ENFORCED | USER_MODE | SYSTEM_MODE | DATA CATEGORY ...` */
@@ -36,8 +39,8 @@ export class SoqlQuery extends SoqlBase {
         groupBy?: SoqlGroupByClause
         having?: SoqlHavingClause
         orderBy?: SoqlOrderByClause
-        limit?: number
-        offset?: number
+        limit?: number | SoqlBindVariable
+        offset?: number | SoqlBindVariable
         usingScope?: string
         with?: SoqlWithClause
         forClause?: 'VIEW' | 'REFERENCE' | 'UPDATE'
@@ -95,8 +98,8 @@ export class SoqlQuery extends SoqlBase {
         let groupBy: SoqlGroupByClause | undefined = undefined
         let having: SoqlHavingClause | undefined = undefined
         let orderBy: SoqlOrderByClause | undefined = undefined
-        let limit: number | undefined = undefined
-        let offset: number | undefined = undefined
+        let limit: number | SoqlBindVariable | undefined = undefined
+        let offset: number | SoqlBindVariable | undefined = undefined
         let usingScope: string | undefined = undefined
         let withClause: SoqlWithClause | undefined = undefined
         let forClause: 'VIEW' | 'REFERENCE' | 'UPDATE' | undefined = undefined
@@ -156,14 +159,18 @@ export class SoqlQuery extends SoqlBase {
         if (keyword === 'LIMIT') {
             buffer.readKeyword() // consume LIMIT
             buffer.skipWhitespace()
-            const limitString = buffer.readString()
-            const parsedLimit = parseNonNegativeInteger(limitString)
-            if (parsedLimit === undefined) {
-                throw new SoqlParserError(
-                    `Invalid LIMIT value (expected a non-negative integer): ${limitString}`,
-                )
+            if (buffer.peek() === BYTE_MAP.colon) {
+                limit = SoqlBindVariable.fromBuffer(buffer)
+            } else {
+                const limitString = buffer.readString()
+                const parsedLimit = parseNonNegativeInteger(limitString)
+                if (parsedLimit === undefined) {
+                    throw new SoqlParserError(
+                        `Invalid LIMIT value (expected a non-negative integer): ${limitString}`,
+                    )
+                }
+                limit = parsedLimit
             }
-            limit = parsedLimit
             buffer.skipWhitespace()
             keyword = buffer.peekKeyword()
         }
@@ -171,14 +178,18 @@ export class SoqlQuery extends SoqlBase {
         if (keyword === 'OFFSET') {
             buffer.readKeyword() // consume OFFSET
             buffer.skipWhitespace()
-            const offsetString = buffer.readString()
-            const parsedOffset = parseNonNegativeInteger(offsetString)
-            if (parsedOffset === undefined) {
-                throw new SoqlParserError(
-                    `Invalid OFFSET value (expected a non-negative integer): ${offsetString}`,
-                )
+            if (buffer.peek() === BYTE_MAP.colon) {
+                offset = SoqlBindVariable.fromBuffer(buffer)
+            } else {
+                const offsetString = buffer.readString()
+                const parsedOffset = parseNonNegativeInteger(offsetString)
+                if (parsedOffset === undefined) {
+                    throw new SoqlParserError(
+                        `Invalid OFFSET value (expected a non-negative integer): ${offsetString}`,
+                    )
+                }
+                offset = parsedOffset
             }
-            offset = parsedOffset
 
             buffer.skipWhitespace()
             keyword = buffer.peekKeyword()
