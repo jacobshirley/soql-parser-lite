@@ -138,7 +138,7 @@ export class SoqlComparisonExpr<T = SoqlValueExpr> extends SoqlBooleanExpr {
         }
         if (!OPERATORS.includes(operatorString as SoqlOperator)) {
             throw new SoqlParserError(
-                `Expected comparison operator, got: ${operatorString}`,
+                `Expected comparison operator, got: ${operatorString || buffer.describeNext()}`,
             )
         }
         const operator = operatorString as SoqlOperator
