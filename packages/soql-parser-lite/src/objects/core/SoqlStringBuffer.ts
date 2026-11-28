@@ -2,6 +2,7 @@ import { ByteBuffer } from '../../byte-buffer.js'
 import { BYTE_MAP, isWhitespace } from '../../byte-map.js'
 import { SoqlParserError } from '../../errors.js'
 import { SOQL_KEYWORDS, SoqlKeyword } from '../../types.js'
+import { bytesToString } from '../../utils.js'
 
 /**
  * Bytes that end a word token: whitespace, list/paren punctuation and the
@@ -54,17 +55,18 @@ export class SoqlStringBuffer {
     peekString(): string {
         this.skipWhitespace()
 
-        let extractedWord = ''
+        const bytes: number[] = []
         let offset = 0
         let currByte = this.buffer.peek(offset)
 
         while (currByte !== null && !isTokenBoundary(currByte)) {
-            extractedWord += String.fromCharCode(currByte)
+            bytes.push(currByte)
             offset++
             currByte = this.buffer.peek(offset)
         }
 
-        return extractedWord
+        // Decode as UTF-8 so multi-byte characters survive intact
+        return bytesToString(new Uint8Array(bytes))
     }
 
     /**
@@ -88,16 +90,17 @@ export class SoqlStringBuffer {
     readString(): string {
         this.skipWhitespace()
 
-        let extractedWord = ''
+        const bytes: number[] = []
         let currByte = this.buffer.peek()
 
         while (currByte !== null && !isTokenBoundary(currByte)) {
-            extractedWord += String.fromCharCode(currByte)
+            bytes.push(currByte)
             this.buffer.next()
             currByte = this.buffer.peek()
         }
 
-        return extractedWord
+        // Decode as UTF-8 so multi-byte characters survive intact
+        return bytesToString(new Uint8Array(bytes))
     }
 
     /**
@@ -115,27 +118,29 @@ export class SoqlStringBuffer {
             throw new SoqlParserError('Expected string literal')
         }
 
-        let extracted = String.fromCharCode(this.buffer.next())
+        // Collect raw bytes and decode as UTF-8 so multi-byte characters survive intact
+        const bytes: number[] = [this.buffer.next()]
+        const decoded = () => bytesToString(new Uint8Array(bytes))
         while (true) {
             const byte = this.buffer.peek()
             if (byte === null) {
                 throw new SoqlParserError(
-                    `Unterminated string literal: ${extracted}`,
+                    `Unterminated string literal: ${decoded()}`,
                 )
             }
             this.buffer.next()
-            extracted += String.fromCharCode(byte)
+            bytes.push(byte)
             if (byte === BYTE_MAP.backslash) {
                 const escaped = this.buffer.peek()
                 if (escaped === null) {
                     throw new SoqlParserError(
-                        `Unterminated string literal: ${extracted}`,
+                        `Unterminated string literal: ${decoded()}`,
                     )
                 }
                 this.buffer.next()
-                extracted += String.fromCharCode(escaped)
+                bytes.push(escaped)
             } else if (byte === quote) {
-                return extracted
+                return decoded()
             }
         }
     }
@@ -145,14 +150,14 @@ export class SoqlStringBuffer {
      * Reads and consumes everything left in the buffer (used for error messages).
      */
     readRemaining(): string {
-        let rest = ''
+        const bytes: number[] = []
         let currByte = this.buffer.peek()
         while (currByte !== null) {
-            rest += String.fromCharCode(currByte)
+            bytes.push(currByte)
             this.buffer.next()
             currByte = this.buffer.peek()
         }
-        return rest
+        return bytesToString(new Uint8Array(bytes))
     }
 
     /**
