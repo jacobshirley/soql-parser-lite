@@ -59,6 +59,8 @@ export const BYTE_MAP = {
     exclamation: 0x21,
     lessThan: 0x3c,
     greaterThan: 0x3e,
+
+    asterisk: 0x2a,
     doubleQuote: 0x22,
     colon: 0x3a,
 }

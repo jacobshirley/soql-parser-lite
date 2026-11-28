@@ -18,6 +18,8 @@ export {
 // Fields
 export { SoqlField } from './SoqlField.js'
 export { SoqlAggregateField } from './SoqlAggregateField.js'
+export { SoqlFunctionCall } from './SoqlFunctionCall.js'
+export type { SoqlFunctionArg } from './SoqlFunctionCall.js'
 
 // Select
 export { SoqlSubquery } from './SoqlSubquery.js'
